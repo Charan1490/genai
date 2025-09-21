@@ -289,7 +289,8 @@ router.get('/achievements', auth, async (req, res) => {
 // GET /leaderboard - Get leaderboard data
 router.get('/leaderboard', auth, async (req, res) => {
   try {
-    const { period = 'weekly', limit = 50 } = req.query;
+    const { period = 'weekly' } = req.query;
+    const { limit = 50 } = req.query;
     
     // Get top users by total points
     const topUsers = await UserProgress.find({})
@@ -310,15 +311,19 @@ router.get('/leaderboard', auth, async (req, res) => {
           .reduce((sum, activity) => sum + activity.points, 0);
       }
 
+      const userData = user.userId || {};
       return {
         rank: index + 1,
-        userId: user.userId._id,
-        name: `${user.userId.firstName} ${user.userId.lastName}`,
+        userId: user.userId ? user.userId._id : user._id,
+        name: userData.firstName ? `${userData.firstName} ${userData.lastName}` : userData.username || 'Unknown User',
+        username: userData.username || 'user',
         totalPoints: user.totalPoints,
         weeklyPoints: period === 'weekly' ? weeklyPoints : user.totalPoints,
+        points: period === 'weekly' ? weeklyPoints : user.totalPoints,
+        level: user.currentLevel,
         currentLevel: user.currentLevel,
         levelName: user.levelName,
-        badgeCount: user.badges.length
+        badgeCount: user.badges ? user.badges.length : 0
       };
     });
 
@@ -333,14 +338,23 @@ router.get('/leaderboard', auth, async (req, res) => {
 
     res.json({
       success: true,
-      data: leaderboardData
+      data: {
+        rankings: leaderboardData,
+        period: period,
+        totalUsers: leaderboardData.length
+      }
     });
   } catch (error) {
     console.error('Error getting leaderboard:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to get leaderboard',
-      error: error.message
+      error: error.message,
+      data: {
+        rankings: [],
+        period: period || 'weekly',
+        totalUsers: 0
+      }
     });
   }
 });

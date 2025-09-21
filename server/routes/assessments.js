@@ -65,7 +65,7 @@ router.post('/personality', auth, [
 // @access  Private
 router.post('/skills', auth, [
   body('answers').isArray().withMessage('Answers must be an array'),
-  body('answers.*.category').isIn(['technical', 'cognitive']).withMessage('Invalid category'),
+  body('answers.*.category').isIn(['technical', 'cognitive', 'interpersonal']).withMessage('Invalid category'),
   body('answers.*.skill').isString().withMessage('Skill must be a string'),
   body('answers.*.score').isInt({ min: 0, max: 100 }).withMessage('Score must be between 0 and 100')
 ], async (req, res) => {
@@ -91,6 +91,7 @@ router.post('/skills', auth, [
       {
         'skillsAssessment.technical': skillsResults.technical,
         'skillsAssessment.cognitive': skillsResults.cognitive,
+        'skillsAssessment.interpersonal': skillsResults.interpersonal,
         'assessmentStatus.skillsCompleted': true,
         'assessmentStatus.lastAssessmentDate': new Date()
       },
@@ -344,13 +345,35 @@ function processSkillsAssessment(answers) {
       communication: 0,
       leadership: 0,
       teamwork: 0
+    },
+    interpersonal: {
+      leadership: 0,
+      teamwork: 0,
+      communication: 0,
+      networking: 0,
+      mentoring: 0,
+      publicSpeaking: 0
     }
   };
 
   answers.forEach(answer => {
     const { category, skill, score } = answer;
-    if (skills[category] && skills[category].hasOwnProperty(skill)) {
-      skills[category][skill] = score;
+    if (skills[category]) {
+      // Normalize skill name to camelCase for matching
+      const normalizedSkill = skill.replace(/\s+/g, '').toLowerCase();
+      const matchingKey = Object.keys(skills[category]).find(key => 
+        key.toLowerCase() === normalizedSkill || 
+        key.toLowerCase().includes(normalizedSkill) ||
+        normalizedSkill.includes(key.toLowerCase())
+      );
+      
+      if (matchingKey) {
+        skills[category][matchingKey] = score;
+      } else {
+        // If no exact match, create dynamic skill entry
+        const skillKey = skill.replace(/\s+/g, '').charAt(0).toLowerCase() + skill.replace(/\s+/g, '').slice(1);
+        skills[category][skillKey] = score;
+      }
     }
   });
 

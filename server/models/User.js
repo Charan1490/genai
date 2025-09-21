@@ -72,7 +72,7 @@ const userSchema = new mongoose.Schema({
   },
   currentYear: {
     type: String,
-    enum: ['1st', '2nd', '3rd', '4th', 'graduate', 'other']
+    enum: ['1', '2', '3', '4', '1st', '2nd', '3rd', '4th', 'graduate', 'other']
   },
   institution: {
     type: String,
@@ -116,6 +116,14 @@ const userSchema = new mongoose.Schema({
       communication: { type: Number, min: 0, max: 100, default: 0 },
       leadership: { type: Number, min: 0, max: 100, default: 0 },
       teamwork: { type: Number, min: 0, max: 100, default: 0 }
+    },
+    interpersonal: {
+      leadership: { type: Number, min: 0, max: 100, default: 0 },
+      teamwork: { type: Number, min: 0, max: 100, default: 0 },
+      communication: { type: Number, min: 0, max: 100, default: 0 },
+      networking: { type: Number, min: 0, max: 100, default: 0 },
+      mentoring: { type: Number, min: 0, max: 100, default: 0 },
+      publicSpeaking: { type: Number, min: 0, max: 100, default: 0 }
     },
     interests: {
       technology: { type: Number, min: 0, max: 100, default: 0 },

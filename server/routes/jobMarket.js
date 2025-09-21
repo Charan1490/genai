@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const JobPosting = require('../models/JobPosting');
 const MarketInsight = require('../models/MarketInsight');
@@ -69,6 +70,7 @@ class JobMarketService {
       const baseSkills = skills[careerCategory] || ['Communication', 'Problem Solving', 'Team Work'];
       
       jobs.push({
+        _id: new mongoose.Types.ObjectId(), // Add proper MongoDB ObjectId
         title: `${careerCategory} - ${company}`,
         company: company,
         location: {

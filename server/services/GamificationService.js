@@ -1,6 +1,7 @@
 const UserProgress = require('../models/UserProgress');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
+const { UserGamification, levelConfig } = require('../models/Gamification');
 
 class GamificationService {
   

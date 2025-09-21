@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
 const { body, validationResult } = require('express-validator');
@@ -702,13 +703,20 @@ router.post('/posts', [
       success: true,
       message: 'Forum post created successfully',
       data: {
-        id: newTopic._id,
-        title: newTopic.title,
-        content: newTopic.content,
-        author: newTopic.author,
-        category: newTopic.category,
-        tags: newTopic.tags,
-        createdAt: newTopic.createdAt
+        post: {
+          _id: newTopic._id,
+          id: newTopic._id,
+          title: newTopic.title,
+          content: newTopic.content,
+          author: newTopic.author,
+          category: newTopic.category,
+          tags: newTopic.tags,
+          createdAt: newTopic.createdAt,
+          updatedAt: newTopic.updatedAt,
+          repliesCount: 0,
+          likes: 0,
+          views: 0
+        }
       }
     });
   } catch (error) {
@@ -725,6 +733,7 @@ router.get('/posts', auth, async (req, res) => {
   try {
     const { 
       category, 
+      search,
       limit = 20, 
       offset = 0, 
       sortBy = 'lastActivity',
@@ -733,8 +742,47 @@ router.get('/posts', auth, async (req, res) => {
     } = req.query;
 
     let filter = {};
-    if (category) filter.category = category;
-    if (tag) filter.tags = { $in: [tag] };
+    
+    // Handle category filtering - category can be either ObjectId or name
+    if (category) {
+      if (mongoose.Types.ObjectId.isValid(category)) {
+        // Category is already an ObjectId
+        filter.category = category;
+      } else {
+        // Category is a name, need to find the ObjectId
+        const categoryDoc = await ForumCategory.findOne({ name: category });
+        if (categoryDoc) {
+          filter.category = categoryDoc._id;
+        } else {
+          // If category doesn't exist, return empty results
+          return res.json({
+            success: true,
+            data: {
+              posts: [],
+              pagination: {
+                total: 0,
+                limit: parseInt(limit),
+                offset: parseInt(offset),
+                hasMore: false
+              }
+            }
+          });
+        }
+      }
+    }
+    
+    // Handle search filtering
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { content: { $regex: search, $options: 'i' } }
+      ];
+    }
+    
+    // Handle tag filtering
+    if (tag) {
+      filter.tags = { $in: [tag] };
+    }
 
     const sortOptions = {};
     sortOptions[sortBy] = order === 'desc' ? -1 : 1;
@@ -765,7 +813,8 @@ router.get('/posts', auth, async (req, res) => {
     console.error('Error getting forum posts:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to get forum posts'
+      message: 'Failed to get forum posts',
+      error: error.message
     });
   }
 });

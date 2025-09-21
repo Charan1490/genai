@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend-Backend Test</title>
+</head>
+<body>
+    <h1>Frontend-Backend Communication Test</h1>
+    <div id="results"></div>
+    
+    <script>
+        const API_BASE = 'http://localhost:3001/api';
+        const resultsDiv = document.getElementById('results');
+        
+        function log(message) {
+            console.log(message);
+            resultsDiv.innerHTML += '<p>' + message + '</p>';
+        }
+        
+        async function testCommunication() {
+            try {
+                log('🔍 Testing basic health check...');
+                const healthResponse = await fetch(`${API_BASE}/health`);
+                if (healthResponse.ok) {
+                    log('✅ Health check successful - CORS is working!');
+                } else {
+                    log('❌ Health check failed with status: ' + healthResponse.status);
+                }
+                
+                log('🔍 Testing forum posts endpoint...');
+                const postsResponse = await fetch(`${API_BASE}/forum/posts`, {
+                    headers: {
+                        'Authorization': 'Bearer fake-token-for-test'
+                    }
+                });
+                
+                if (postsResponse.status === 401) {
+                    log('✅ Forum endpoint accessible (401 = auth required, which is expected)');
+                } else if (postsResponse.ok) {
+                    log('✅ Forum endpoint accessible and working!');
+                } else {
+                    log('❌ Forum endpoint failed with status: ' + postsResponse.status);
+                }
+                
+            } catch (error) {
+                log('❌ CORS Error: ' + error.message);
+                log('This indicates CORS is still blocking requests');
+            }
+        }
+        
+        // Run test when page loads
+        testCommunication();
+    </script>
+</body>
+</html>

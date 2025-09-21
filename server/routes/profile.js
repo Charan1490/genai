@@ -89,7 +89,7 @@ router.put('/', [
     .withMessage('Please select a valid stream'),
   body('currentYear')
     .optional()
-    .isIn(['1st', '2nd', '3rd', '4th', 'graduate', 'other'])
+    .isIn(['1', '2', '3', '4', '1st', '2nd', '3rd', '4th', 'graduate', 'other'])
     .withMessage('Please select a valid year'),
   body('careerInterests')
     .optional()

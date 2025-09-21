@@ -26,7 +26,17 @@ router.get('/', auth, async (req, res) => {
     // Build query
     let query = {};
     
-    if (status) query.status = status;
+    // Convert status to isApproved boolean
+    if (status === 'approved') {
+      query.isApproved = true;
+    } else if (status === 'pending') {
+      query.isApproved = false;
+    } else if (status === 'all') {
+      // No filter on approval status
+    } else {
+      // Default to approved stories
+      query.isApproved = true;
+    }
     if (industry) query.industry = new RegExp(industry, 'i');
     if (fromRole) query['careerTransition.fromRole'] = new RegExp(fromRole, 'i');
     if (toRole) query['careerTransition.toRole'] = new RegExp(toRole, 'i');
@@ -48,7 +58,7 @@ router.get('/', auth, async (req, res) => {
     const offset = (page - 1) * limit;
 
     const stories = await SuccessStory.find(query)
-      .populate('author', 'firstName lastName profilePicture')
+      .populate('user', 'firstName lastName profilePicture')
       .sort(sort)
       .skip(offset)
       .limit(parseInt(limit))
@@ -61,21 +71,22 @@ router.get('/', auth, async (req, res) => {
       id: story._id,
       title: story.title,
       author: {
-        id: story.author._id,
-        name: `${story.author.firstName} ${story.author.lastName}`,
-        profilePicture: story.author.profilePicture
+        id: story.user?._id,
+        name: story.user ? `${story.user.firstName} ${story.user.lastName}` : 'Anonymous',
+        profilePicture: story.user?.profilePicture
       },
-      careerTransition: story.careerTransition,
-      industry: story.industry,
-      keyTakeaways: story.keyTakeaways.substring(0, 150) + (story.keyTakeaways.length > 150 ? '...' : ''),
-      timeframe: story.timeframe,
+      fromCareer: story.fromCareer,
+      toCareer: story.toCareer,
+      transitionDuration: story.transitionDuration,
+      story: story.story?.substring(0, 150) + (story.story?.length > 150 ? '...' : ''),
+      advice: story.advice,
       engagement: {
-        likes: story.likes.length,
-        shares: story.shares,
-        views: story.views
+        likes: story.likes?.length || 0,
+        shares: story.shares || 0,
+        views: story.views || 0
       },
       createdAt: story.createdAt,
-      isFeatured: story.isFeatured
+      isFeatured: story.isFeatured || false
     }));
 
     res.json({
@@ -136,7 +147,7 @@ router.get('/:storyId', auth, async (req, res) => {
     const { storyId } = req.params;
 
     const story = await SuccessStory.findById(storyId)
-      .populate('author', 'firstName lastName profilePicture currentJob education');
+      .populate('user', 'firstName lastName profilePicture currentJob education');
 
     if (!story) {
       return res.status(404).json({
@@ -258,7 +269,7 @@ Advice: ${advice}
       keySkills: skills.slice(0, 20),
       helpfulResources: resources.slice(0, 10),
       advice,
-      status: 'approved' // Auto-approve for testing
+      isApproved: true // Auto-approve for testing
     });
 
     await newStory.save();
@@ -286,10 +297,25 @@ Advice: ${advice}
       success: true,
       message: 'Success story submitted for review',
       data: {
-        id: newStory._id,
-        title: newStory.title,
-        status: newStory.status,
-        createdAt: newStory.createdAt
+        story: {
+          _id: newStory._id,
+          id: newStory._id,
+          title: newStory.title,
+          story: newStory.story,
+          user: newStory.user,
+          author: newStory.user, // Add author field for compatibility
+          fromCareer: newStory.fromCareer,
+          toCareer: newStory.toCareer,
+          transitionDuration: newStory.transitionDuration,
+          keySkills: newStory.keySkills,
+          helpfulResources: newStory.helpfulResources,
+          advice: newStory.advice,
+          status: newStory.status,
+          createdAt: newStory.createdAt,
+          updatedAt: newStory.updatedAt,
+          likes: 0,
+          comments: []
+        }
       }
     });
   } catch (error) {

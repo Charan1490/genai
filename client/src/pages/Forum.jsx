@@ -28,6 +28,7 @@ const Forum = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [createLoading, setCreateLoading] = useState(false);
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [newPost, setNewPost] = useState({
     title: '',
@@ -71,15 +72,35 @@ const Forum = () => {
 
   const createPost = async (e) => {
     e.preventDefault();
+    if (createLoading) return; // Prevent double submission
+    
     try {
-      await forumAPI.createPost(newPost);
+      setCreateLoading(true);
+      console.log('Creating post with data:', newPost);
+      
+      const response = await forumAPI.createPost(newPost);
+      console.log('Post creation response:', response.data);
+      
+      // Clear form and close modal
       setNewPost({ title: '', content: '', category: 'general' });
       setShowCreatePost(false);
-      fetchForumData();
+      
+      // Add the new post to the beginning of the posts array optimistically
+      if (response.data && response.data.data && response.data.data.post) {
+        const newPostData = response.data.data.post;
+        setPosts(prev => [newPostData, ...prev]);
+        console.log('Post added to local state:', newPostData);
+      }
+      
+      // Also refresh to ensure consistency
+      await fetchForumData();
+      
       alert('Post created successfully!');
     } catch (error) {
       console.error('Error creating post:', error);
-      alert('Failed to create post');
+      alert('Failed to create post: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setCreateLoading(false);
     }
   };
 

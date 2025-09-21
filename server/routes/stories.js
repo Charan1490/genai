@@ -190,7 +190,27 @@ router.post('/success-stories', [
     res.status(201).json({
       success: true,
       message: 'Success story submitted for review',
-      data: successStory
+      data: {
+        story: {
+          _id: successStory._id,
+          id: successStory._id,
+          title: successStory.title,
+          story: successStory.story,
+          author: successStory.author,
+          previousRole: successStory.previousRole,
+          currentRole: successStory.currentRole,
+          industry: successStory.industry,
+          transitionTimeframe: successStory.transitionTimeframe,
+          skillsLearned: successStory.skillsLearned,
+          resourcesUsed: successStory.resourcesUsed,
+          platformFeatures: successStory.platformFeatures,
+          images: successStory.images,
+          createdAt: successStory.createdAt,
+          updatedAt: successStory.updatedAt,
+          likes: 0,
+          comments: []
+        }
+      }
     });
   } catch (error) {
     console.error('Error creating success story:', error);

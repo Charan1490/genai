@@ -104,16 +104,35 @@ const SocialFeed = () => {
         ? newPost.trim()
         : `Community Post - ${new Date().toLocaleDateString()}`;
 
-      await apiClient.post('/forum/posts', {
+      const response = await apiClient.post('/forum/posts', {
         title: title,
         content: newPost.trim(),
         category: 'general-discussion',
         tags: []
       });
       
+      // Clear form and close modal
       setNewPost('');
       setShowCreatePost(false);
-      fetchSocialFeed(); // Refresh feed
+      
+      // Add the new post to the beginning of the feed optimistically
+      if (response.data && response.data.post) {
+        const newFeedItem = {
+          id: response.data.post._id,
+          type: 'forum_post',
+          title: response.data.post.title,
+          content: response.data.post.content,
+          author: response.data.post.author,
+          createdAt: response.data.post.createdAt,
+          likes: 0,
+          isLikedByUser: false
+        };
+        setFeed(prev => [newFeedItem, ...prev]);
+      }
+      
+      // Also refresh to ensure consistency
+      await fetchSocialFeed();
+      
     } catch (error) {
       console.error('Error creating post:', error);
       const errorMessage = error.response?.data?.message || 'Failed to create post';
