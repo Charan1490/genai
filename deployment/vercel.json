@@ -1,0 +1,30 @@
+{
+  "name": "careerai-navigator",
+  "builds": [
+    {
+      "src": "client/package.json",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "https://your-backend-service.onrender.com/api/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/client/$1"
+    }
+  ],
+  "env": {
+    "VITE_API_URL": "https://your-backend-service.onrender.com/api",
+    "VITE_NODE_ENV": "production"
+  },
+  "functions": {
+    "client/src/**": {
+      "runtime": "nodejs18.x"
+    }
+  },
+  "regions": ["iad1"],
+  "framework": "vite"
+}
